@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/IkerSimarro/hitl-flatsat/actions/workflows/ci.yml/badge.svg)](https://github.com/IkerSimarro/hitl-flatsat/actions/workflows/ci.yml)
 
-A hardware-in-the-loop FlatSat: four real Raspberry Pi Pico 2 subsystem boards, tested against a simulated orbit from NASA's [NOS3](https://github.com/nasa/nos3) small-satellite testbed.
+A hardware-in-the-loop FlatSat: four Raspberry Pi Pico 2 subsystem boards (the flight computer running on real hardware today, the other three being assembled), tested against a simulated orbit from NASA's [NOS3](https://github.com/nasa/nos3) small-satellite testbed.
 
 > **Status:** the flight software runs on a Raspberry Pi Pico 2 against NOS3 (hardware in the loop, October 2026), after a software-in-the-loop campaign against the system requirements. The firmware for the other three boards is written, with drivers for the CAN, power-monitor and radio chips that are unit-tested against models of those chips. Assembling the boards comes next.
 
@@ -12,7 +12,7 @@ The flight computer has just detumbled the spacecraft after deployment and point
 
 ![Mission overview: modes, attitude, wheels, power and radio, with the pointing error falling from 110 degrees to zero](docs/images/cosmos_overview.png)
 
-*Mission overview over the umbilical. The pointing error falls from 110° to 0.06° as the wheels slew the spacecraft to the Sun. The physical wheel on the ADCS node tracks simulated wheel 0 at 1/10 scale.*
+*Mission overview over the umbilical. The pointing error falls from 110° to 0.06° as the wheels slew the spacecraft to the Sun. The ADCS node's reaction wheel (in this run, the plant model of the physical wheel, until the board is assembled) tracks simulated wheel 0 at 1/10 scale.*
 
 ![Ground station: pass geometry, link quality and the last beacon received over the radio](docs/images/cosmos_ground_station.png)
 
@@ -64,7 +64,7 @@ sil/launch.sh               # 42 3D view and ground track, COSMOS, simulators, b
 sil/launch.sh --headless    # the same without windows
 ```
 
-The spacecraft starts with NOS3's deployment tip-off (2.8°/s). The flight computer detects it, detumbles with the magnetorquers, and then points +X at the Sun with the reaction wheels, all on its own; the physical wheel on the ADCS node mirrors simulated wheel 0. See the [ADCS design note](docs/design/ADCS_DESIGN.md).
+The spacecraft starts with NOS3's deployment tip-off (2.8°/s). The flight computer detects it, detumbles with the magnetorquers, and then points +X at the Sun with the reaction wheels, all on its own; the ADCS node's wheel (the plant model of the physical wheel until the board is assembled) mirrors simulated wheel 0. See the [ADCS design note](docs/design/ADCS_DESIGN.md).
 
 The flight computer also talks to a ground station over a simulated LoRa radio link. The ground station is at ESA's ESAC near Madrid, and the first pass begins about 19 minutes after start. Between passes, the spacecraft's events and the ground's commands wait in queues, as on a real mission.
 
@@ -102,7 +102,7 @@ See [`nos3/components/hil_bridge/README.md`](nos3/components/hil_bridge/README.m
 
 The FlatSat is verified against nine [system requirements](docs/requirements/REQUIREMENTS.md) (detumble, sun pointing, fault response, node and bus health, power, commanding, RF link, physical wheel, resource margins). The [test plan](docs/test/TEST_PLAN.md) describes the approach. The [test procedures](docs/test/TEST_PROCEDURES.md) list eighteen test cases, each with numbered steps and pass criteria. Every step traces to a requirement, and each automated check prints its step ID ("PASS [TC-08.3] ..."). The [test report](docs/test/report/TEST_REPORT.md) gives the latest campaign's results, plots and traceability matrix. Defects found along the way are in the [NCR log](docs/ncr/NCR_LOG.md).
 
-**Latest campaigns (17 October 2026):** every automated step passed, and all nine requirements are verified. Eight are verified twice: with the flight software on the PC (software in the loop, 109 steps) and with the flight computer on a Raspberry Pi Pico 2 (hardware in the loop, 104 steps), including a full orbit without intervention on each. The ninth, the resource budget, is measured on the Pico over its whole campaign: 2.8 % of its flash, 7 % of its RAM, at most 45 % of its stack and 10 % of its processor time. A regression of both campaigns after the status display was added passed too. The [test report](docs/test/report/TEST_REPORT.md) puts every step side by side and adds the flight computer's timing budget on both. The benchmark against NASA's reference attitude control (TC-15) is blocked by [NCR-015](docs/ncr/NCR_LOG.md#ncr-015).
+**Latest campaigns (17 October 2026):** every automated step passed, and all nine requirements are verified. Until the three CAN boards are assembled, the wheel, power and bus requirements are verified against the plant model of the FlatSat's hardware. Eight are verified twice: with the flight software on the PC (software in the loop, 109 steps) and with the flight computer on a Raspberry Pi Pico 2 (hardware in the loop, 104 steps), including a full orbit without intervention on each. The ninth, the resource budget, is measured on the Pico over its whole campaign: 2.8 % of its flash, 7 % of its RAM, at most 45 % of its stack and 10 % of its processor time. A regression of both campaigns after the status display was added passed too. The [test report](docs/test/report/TEST_REPORT.md) puts every step side by side and adds the flight computer's timing budget on both. The benchmark against NASA's reference attitude control (TC-15) is blocked by [NCR-015](docs/ncr/NCR_LOG.md#ncr-015).
 
 **What hardware in the loop found.** In its first minute on the Pico, the flight software sent a reaction wheel "nan" as a torque: the Pico SDK's `printf` formats a negative zero that way ([NCR-017](docs/ncr/NCR_LOG.md#ncr-017)). On the Pico, commands took up to 200 ms to answer, against a 100 ms requirement; the SDK's 64-byte USB buffers and the scheduling were behind it ([NCR-018](docs/ncr/NCR_LOG.md#ncr-018)). And a hands-on test, pulling the Pico's power in flight, showed that after a restart the actuators kept their last commands and turned the spacecraft ([NCR-020](docs/ncr/NCR_LOG.md#ncr-020)); it is now test case TC-17.
 
